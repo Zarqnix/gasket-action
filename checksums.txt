@@ -1,0 +1,5 @@
+# SHA-256 of each Gasket release archive this action may download.
+# The action refuses any version or platform not listed here, and never trusts a
+# checksum downloaded next to the archive. Add a line for each new release.
+# version  archive                          sha256
+v0.1.1     gasket-macos-universal.tar.gz    b93db38c2f88318266a6ca5970888af11d31887972da28f19881edf9ba1c6c05

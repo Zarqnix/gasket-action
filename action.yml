@@ -1,0 +1,53 @@
+# Gasket receipt verification — Copyright 2026 Zarqnix Private Limited — SPDX-License-Identifier: Apache-2.0
+name: Verify Gasket receipt
+description: Verify a signed Gasket run receipt offline, and optionally require a known signing key.
+author: Zarqnix
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  receipt:
+    description: Path to the gasket_receipt.json to verify.
+    required: true
+  version:
+    description: Gasket release used to verify. Only versions listed in this action's checksums.txt can be used.
+    required: false
+    default: v0.1.1
+  allowed-key-ids:
+    description: >-
+      Optional. Key ids (16 hex characters, separated by spaces, commas or new lines) allowed to sign
+      the receipt. If set, a receipt signed by any other key fails, even when its signature is valid.
+    required: false
+    default: ""
+
+outputs:
+  valid:
+    description: "\"true\" if the receipt verified (and its key is allowed, when allowed-key-ids is set)."
+    value: ${{ steps.verify.outputs.valid }}
+  key-id:
+    description: Key id of the key that signed the receipt.
+    value: ${{ steps.verify.outputs.key-id }}
+  payload-sha256:
+    description: SHA-256 of the signed payload.
+    value: ${{ steps.verify.outputs.payload-sha256 }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install the pinned Gasket release
+      id: install
+      shell: bash
+      env:
+        GASKET_VERSION: ${{ inputs.version }}
+        ACTION_DIR: ${{ github.action_path }}
+      run: bash "$ACTION_DIR/scripts/install.sh"
+    - name: Verify the receipt
+      id: verify
+      shell: bash
+      env:
+        GASKET_BIN: ${{ steps.install.outputs.bin }}
+        GASKET_VERSION: ${{ inputs.version }}
+        RECEIPT: ${{ inputs.receipt }}
+        ALLOWED_KEY_IDS: ${{ inputs.allowed-key-ids }}
+      run: bash "${{ github.action_path }}/scripts/verify.sh"
