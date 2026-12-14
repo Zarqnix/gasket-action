@@ -1,0 +1,145 @@
+# Tests for this action. Runs on pull requests with a read-only token; nothing here needs secrets.
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: Verify on macOS
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Valid receipt passes
+        id: valid
+        uses: ./
+        with:
+          receipt: tests/receipt.json
+
+      - name: Valid receipt from an allowed key passes
+        id: allowed
+        uses: ./
+        with:
+          receipt: tests/receipt.json
+          allowed-key-ids: |
+            aaaaaaaaaaaaaaaa
+            7F3628F1060D5120
+
+      - name: Key not on the allow list fails
+        id: not-allowed
+        continue-on-error: true
+        uses: ./
+        with:
+          receipt: tests/receipt.json
+          allowed-key-ids: aaaaaaaaaaaaaaaa
+
+      - name: Changed payload fails
+        id: payload
+        continue-on-error: true
+        uses: ./
+        with:
+          receipt: tests/tampered-payload.json
+
+      - name: Changed signature fails
+        id: signature
+        continue-on-error: true
+        uses: ./
+        with:
+          receipt: tests/tampered-signature.json
+
+      - name: Missing receipt fails
+        id: missing
+        continue-on-error: true
+        uses: ./
+        with:
+          receipt: tests/no-such-file.json
+
+      - name: Version not pinned in checksums.txt is refused
+        id: unpinned
+        continue-on-error: true
+        uses: ./
+        with:
+          receipt: tests/receipt.json
+          version: v0.0.9
+
+      - name: Results are as expected
+        env:
+          VALID: ${{ steps.valid.outcome }}/${{ steps.valid.outputs.valid }}/${{ steps.valid.outputs.key-id }}
+          ALLOWED: ${{ steps.allowed.outcome }}
+          NOT_ALLOWED: ${{ steps.not-allowed.outcome }}/${{ steps.not-allowed.outputs.valid }}
+          PAYLOAD: ${{ steps.payload.outcome }}
+          SIGNATURE: ${{ steps.signature.outcome }}
+          MISSING: ${{ steps.missing.outcome }}
+          UNPINNED: ${{ steps.unpinned.outcome }}
+        run: |
+          set -x
+          [ "$VALID" = "success/true/7f3628f1060d5120" ]
+          [ "$ALLOWED" = success ]
+          [ "$NOT_ALLOWED" = "failure/false" ]
+          [ "$PAYLOAD" = failure ]
+          [ "$SIGNATURE" = failure ]
+          [ "$MISSING" = failure ]
+          [ "$UNPINNED" = failure ]
+
+      - name: A wrong pinned checksum is refused
+        run: |
+          d=$(mktemp -d)
+          sed 's/b93db38c2f88/000000000000/' checksums.txt > "$d/checksums.txt"
+          if ACTION_DIR="$d" GASKET_VERSION=v0.1.1 GITHUB_OUTPUT=/dev/null bash scripts/install.sh; then
+            echo "install accepted an archive with the wrong checksum"; exit 1
+          fi
+
+  linux:
+    name: Verify on Linux ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - id: valid
+        uses: ./
+        with:
+          receipt: tests/receipt.json
+          allowed-key-ids: 7f3628f1060d5120
+      - id: tampered
+        continue-on-error: true
+        uses: ./
+        with:
+          receipt: tests/tampered-payload.json
+      - id: old
+        continue-on-error: true
+        uses: ./
+        with:
+          receipt: tests/receipt.json
+          version: v0.1.1
+      - env:
+          VALID: ${{ steps.valid.outcome }}/${{ steps.valid.outputs.valid }}
+          TAMPERED: ${{ steps.tampered.outcome }}
+          OLD: ${{ steps.old.outcome }}
+        run: |
+          set -x
+          [ "$VALID" = success/true ]
+          [ "$TAMPERED" = failure ]
+          # v0.1.1 had no Linux build, so it must be refused with a clear message.
+          [ "$OLD" = failure ]
+
+  macos-old-version:
+    name: macOS still works with v0.1.1
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./
+        with:
+          receipt: tests/receipt.json
+          version: v0.1.1
