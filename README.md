@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   receipt:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: Zarqnix/gasket-action@v1
@@ -30,7 +30,7 @@ Find your key id with `gasket verify gasket_receipt.json` on your own machine: i
 | Input | Required | Meaning |
 |---|---|---|
 | `receipt` | yes | Path to the `gasket_receipt.json` to check |
-| `version` | no | Gasket release to verify with. Default `v0.1.1` |
+| `version` | no | Gasket release to verify with. Default `v0.1.2` |
 | `allowed-key-ids` | no | Key ids allowed to sign the receipt, separated by spaces, commas or new lines |
 
 ## Outputs
@@ -62,8 +62,8 @@ Use it on `pull_request` with `permissions: contents: read`. Don't run it on
 
 | Runner | Status |
 |---|---|
-| macOS | Works with Gasket v0.1.1 |
-| Linux | Needs Gasket v0.1.2, which isn't released yet. Until then the action stops with a clear message |
+| macOS | Works (Gasket v0.1.1 and v0.1.2) |
+| Linux x86_64 and arm64 | Works (Gasket v0.1.2) |
 | Windows | Not supported |
 
 ## License

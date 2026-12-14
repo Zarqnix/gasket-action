@@ -97,16 +97,49 @@ jobs:
           fi
 
   linux:
-    name: Linux runner gets a clear message until 0.1.2 is pinned
-    runs-on: ubuntu-24.04
+    name: Verify on Linux ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - id: run
+      - id: valid
+        uses: ./
+        with:
+          receipt: tests/receipt.json
+          allowed-key-ids: 7f3628f1060d5120
+      - id: tampered
+        continue-on-error: true
+        uses: ./
+        with:
+          receipt: tests/tampered-payload.json
+      - id: old
         continue-on-error: true
         uses: ./
         with:
           receipt: tests/receipt.json
+          version: v0.1.1
       - env:
-          OUTCOME: ${{ steps.run.outcome }}
-        run: '[ "$OUTCOME" = failure ]'
+          VALID: ${{ steps.valid.outcome }}/${{ steps.valid.outputs.valid }}
+          TAMPERED: ${{ steps.tampered.outcome }}
+          OLD: ${{ steps.old.outcome }}
+        run: |
+          set -x
+          [ "$VALID" = success/true ]
+          [ "$TAMPERED" = failure ]
+          # v0.1.1 had no Linux build, so it must be refused with a clear message.
+          [ "$OLD" = failure ]
+
+  macos-old-version:
+    name: macOS still works with v0.1.1
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./
+        with:
+          receipt: tests/receipt.json
+          version: v0.1.1

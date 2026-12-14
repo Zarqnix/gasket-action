@@ -20,7 +20,7 @@ esac
 want=$(awk -v v="$GASKET_VERSION" -v a="$asset" '$1 == v && $2 == a { print $3 }' "$ACTION_DIR/checksums.txt")
 if [ -z "$want" ]; then
   if [ "${asset#gasket-linux}" != "$asset" ]; then
-    fail "Gasket $GASKET_VERSION has no pinned Linux release in this action. Linux needs Gasket 0.1.2 or later, or use a macOS runner."
+    fail "Gasket $GASKET_VERSION has no pinned Linux release in this action. Linux needs Gasket v0.1.2 or later."
   fi
   fail "Gasket $GASKET_VERSION ($asset) is not pinned in this action's checksums.txt."
 fi

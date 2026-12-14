@@ -13,7 +13,7 @@ inputs:
   version:
     description: Gasket release used to verify. Only versions listed in this action's checksums.txt can be used.
     required: false
-    default: v0.1.1
+    default: v0.1.2
   allowed-key-ids:
     description: >-
       Optional. Key ids (16 hex characters, separated by spaces, commas or new lines) allowed to sign
